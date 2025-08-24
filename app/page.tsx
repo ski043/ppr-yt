@@ -2,16 +2,15 @@
 /* eslint-disable react/no-unescaped-entities */
 import Image from "next/image";
 import RefreshButton from "./components/RefreshButton";
-
-const user = {
-  given_name: "John",
-  family_name: "Doe",
-  email: "john.doe@example.com",
-  picture: "https://avatar.vercel.sh/john.doe@example.com",
-};
+import { LoginLink, LogoutLink } from "@kinde-oss/kinde-auth-nextjs/components";
+import { getKindeServerSession } from "@kinde-oss/kinde-auth-nextjs/server";
+import { Suspense } from "react";
 
 async function DynamicUserInfo() {
+  const { getUser } = getKindeServerSession();
+  const user = await getUser();
   const response = await fetch("https://api.github.com/zen", {
+    cache: "no-store",
     headers: {
       Authorization: `Bearer ${process.env.GITHUB_ACCESS_TOKEN}`,
       "User-Agent": "PPR-Demo-App",
@@ -56,8 +55,13 @@ async function DynamicUserInfo() {
 
 // Another async component with user-specific data
 async function DynamicServerStats() {
+  const { getUser } = getKindeServerSession();
+  const user = await getUser();
+
+  await new Promise((resolve) => setTimeout(resolve, 10000));
   // Fetch some real dynamic data with GitHub token
   const response = await fetch("https://api.github.com/repos/vercel/next.js", {
+    cache: "no-store",
     headers: {
       Authorization: `Bearer ${process.env.GITHUB_ACCESS_TOKEN}`,
       "User-Agent": "PPR-Demo-App",
@@ -100,6 +104,9 @@ async function DynamicServerStats() {
 
 // Auth component to handle login/logout
 async function AuthSection() {
+  const { getUser } = getKindeServerSession();
+  const user = await getUser();
+
   return (
     <div className="bg-purple-50 dark:bg-purple-900/20 p-6 rounded-lg border border-purple-200 dark:border-purple-800 w-full">
       <h3 className="text-lg font-semibold text-purple-900 dark:text-purple-100 mb-3">
@@ -124,24 +131,18 @@ async function AuthSection() {
               </p>
             </div>
           </div>
-          <a
-            href="#"
-            className="inline-block bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors"
-          >
+          <LogoutLink className="inline-block bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors">
             Sign out
-          </a>
+          </LogoutLink>
         </div>
       ) : (
         <div className="space-y-3">
           <p className="text-purple-800 dark:text-purple-200">
             Sign in to see how PPR works with user authentication
           </p>
-          <a
-            href="#"
-            className="inline-block bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors"
-          >
+          <LoginLink className="inline-block bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors">
             Sign in
-          </a>
+          </LoginLink>
         </div>
       )}
       <p className="text-xs text-purple-600 dark:text-purple-400 mt-2">
@@ -189,13 +190,19 @@ export default function Home() {
 
         {/* Authentication section */}
 
-        <AuthSection />
+        <Suspense fallback={<div>Loading...</div>}>
+          <AuthSection />
+        </Suspense>
 
         {/* Dynamic sections with Suspense boundaries */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
-          <DynamicUserInfo />
+          <Suspense fallback={<div>Loading...</div>}>
+            <DynamicUserInfo />
+          </Suspense>
 
-          <DynamicServerStats />
+          <Suspense fallback={<div>Loading...</div>}>
+            <DynamicServerStats />
+          </Suspense>
         </div>
 
         {/* Instructions */}
